@@ -21,6 +21,7 @@ env:
   GH_SEC_REPORT: false
   TRIVY_SEVERITY: "HIGH,CRITICAL"
   TRIVY_REPORT_FILE: "trivy-scan-result"
+  PY_VER: 3.12.0
 
 jobs:
   highflame-commit-check:
