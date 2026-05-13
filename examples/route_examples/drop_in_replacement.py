@@ -3,9 +3,9 @@ import os
 
 import dotenv
 
-from highflame_sdk import (
-    JavelinClient,
-    JavelinConfig,
+from highflame import (
+    Highflame,
+    Config,
     NetworkError,
     Route,
     RouteNotFoundError,
@@ -16,10 +16,10 @@ dotenv.load_dotenv()
 
 # Retrieve environment variables (backward compatible:
 # check HIGHFLAME_* first, fall back to JAVELIN_*)
-javelin_api_key = (
+highflame_api_key = (
     os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 )
-javelin_virtualapikey = (
+highflame_virtualapikey = (
     os.getenv("HIGHFLAME_VIRTUALAPIKEY") or os.getenv("JAVELIN_VIRTUALAPIKEY")
 )
 llm_api_key = os.getenv("OPENAI_API_KEY")
@@ -125,16 +125,16 @@ def route_example(client):
 
 
 def main():
-    print("Javelin Drop-in Replacement Example")
+    print("Highflame Drop-in Replacement Example")
 
     try:
-        config = JavelinConfig(
+        config = Config(
             base_url=os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL"),
-            javelin_api_key=javelin_api_key,
-            javelin_virtualapikey=javelin_virtualapikey,
+            api_key=highflame_api_key,
+            virtual_api_key=highflame_virtualapikey,
             llm_api_key=llm_api_key,
         )
-        client = JavelinClient(config)
+        client = Highflame(config)
     except NetworkError:
         print("Failed to create client: Network Error")
         return

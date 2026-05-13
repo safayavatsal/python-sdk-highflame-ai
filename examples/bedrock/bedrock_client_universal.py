@@ -4,7 +4,7 @@ import os
 import boto3
 from dotenv import load_dotenv
 
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 load_dotenv()
 
@@ -12,7 +12,7 @@ load_dotenv()
 def init_bedrock():
     """
     1) Configure Bedrock clients using boto3,
-    2) Register them with Javelin (optional but often recommended),
+    2) Register them with Highflame (optional but often recommended),
     3) Return the bedrock_runtime_client for direct 'invoke_model' calls.
     """
     bedrock_runtime_client = boto3.client(
@@ -20,12 +20,12 @@ def init_bedrock():
     )
     bedrock_client = boto3.client(service_name="bedrock", region_name="us-east-1")
 
-    config = JavelinConfig(
-        # Replace with your Javelin API key
-        javelin_api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    config = Config(
+        # Replace with your Highflame API key
+        api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
     )
-    javelin_client = JavelinClient(config)
-    javelin_client.register_bedrock(
+    highflame_client = Highflame(config)
+    highflame_client.register_bedrock(
         bedrock_runtime_client=bedrock_runtime_client,
         bedrock_client=bedrock_client,
         bedrock_session=None,
@@ -281,7 +281,7 @@ def main():
     try:
         bedrock_runtime_client = init_bedrock()
     except Exception as e:
-        print("Error initializing Bedrock + Javelin:", e)
+        print("Error initializing Bedrock + Highflame:", e)
         return
 
     test_bedrock_invoke(bedrock_runtime_client)

@@ -12,19 +12,19 @@ from langchain_openai import AzureChatOpenAI
 print("Initializing environment variables...")
 load_dotenv()
 azure_openai_api_key = os.getenv("AZURE_OPENAI_API_KEY")
-javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 base_url = os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL")
 
 # The name of your Azure deployment (e.g., "gpt35")
 # or whatever you’ve set in Azure. Must also match x-javelin-model if
-# Javelin expects that.
+# Highflame expects that.
 model_choice = "gpt35"
 
-# Javelin route name, as registered in your javelin route dashboard
+# Highflame route name, as registered in your Highflame route dashboard
 route_name = "azureopenai_univ"
 
 print("Azure OpenAI key:", "FOUND" if azure_openai_api_key else "MISSING")
-print("Javelin key:", "FOUND" if javelin_api_key else "MISSING")
+print("Highflame key:", "FOUND" if highflame_api_key else "MISSING")
 
 #
 # 2) Non-Streaming Client
@@ -38,7 +38,7 @@ llm_non_streaming = AzureChatOpenAI(
     validate_base_url=False,
     verbose=True,
     default_headers={
-        "x-javelin-apikey": javelin_api_key,
+        "x-javelin-apikey": highflame_api_key,
         "x-javelin-route": route_name,
         "x-javelin-model": model_choice,
         "x-javelin-provider": "https://javelinpreview.openai.azure.com",
@@ -96,7 +96,7 @@ def invoke_streaming(question: str) -> str:
         validate_base_url=False,
         verbose=True,
         default_headers={
-            "x-javelin-apikey": javelin_api_key,
+            "x-javelin-apikey": highflame_api_key,
             "x-javelin-route": route_name,
             "x-javelin-model": model_choice,
             "x-javelin-provider": "https://javelinpreview.openai.azure.com/openai",

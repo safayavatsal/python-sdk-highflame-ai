@@ -1,7 +1,7 @@
 import os
 import json
 from typing import Dict, Any
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -14,14 +14,14 @@ def print_response(provider: str, response: Dict[str, Any]) -> None:
     print(json.dumps(response, indent=2))
 
 
-# Javelin client config
-config = JavelinConfig(
+# Highflame client config
+config = Config(
     base_url=os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL"),
-    javelin_api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
+    api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
     llm_api_key=os.getenv("ANTHROPIC_API_KEY"),
     timeout=120,
 )
-client = JavelinClient(config)
+client = Highflame(config)
 
 # Proper headers (must match Anthropic's expectations)
 custom_headers = {

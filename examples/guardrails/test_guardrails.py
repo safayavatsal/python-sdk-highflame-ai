@@ -1,14 +1,14 @@
 import os
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 # Use your actual API key here
-javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 
-config = JavelinConfig(
-    base_url="https://api-dev.javelin.live", javelin_api_key=javelin_api_key
+config = Config(
+    base_url="https://api.highflame.app", api_key=highflame_api_key
 )
 
-client = JavelinClient(config)
+client = Highflame(config)
 
 # Test apply_trustsafety
 trustsafety_result = client.apply_trustsafety(

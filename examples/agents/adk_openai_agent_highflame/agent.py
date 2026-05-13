@@ -22,7 +22,7 @@ if not OPENAI_API_KEY:
 research_agent = LlmAgent(
     model=LiteLlm(
         model="openai/gpt-4o",
-        api_base="https://api-dev.javelin.live/v1",
+        api_base="https://api.highflame.app/v1",
         extra_headers={
             "x-javelin-route": "openai_univ",
             "x-api-key": JAVELIN_API_KEY,
@@ -38,7 +38,7 @@ research_agent = LlmAgent(
 summary_agent = LlmAgent(
     model=LiteLlm(
         model="openai/gpt-4o",
-        api_base="https://api-dev.javelin.live/v1",
+        api_base="https://api.highflame.app/v1",
         extra_headers={
             "x-javelin-route": "openai_univ",
             "x-api-key": JAVELIN_API_KEY,
@@ -54,7 +54,7 @@ summary_agent = LlmAgent(
 report_agent = LlmAgent(
     model=LiteLlm(
         model="openai/gpt-4o",
-        api_base="https://api-dev.javelin.live/v1",
+        api_base="https://api.highflame.app/v1",
         extra_headers={
             "x-javelin-route": "openai_univ",
             "x-api-key": JAVELIN_API_KEY,

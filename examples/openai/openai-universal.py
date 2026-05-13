@@ -1,4 +1,4 @@
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 from openai import AsyncOpenAI, OpenAI
 import asyncio
 import os
@@ -27,15 +27,15 @@ def init_sync_openai_client():
         raise e
 
 
-def init_javelin_client_sync(openai_client):
-    """Initialize JavelinClient for synchronous usage and register the OpenAI route."""
+def init_highflame_client_sync(openai_client):
+    """Initialize Highflame for synchronous usage and register the OpenAI route."""
     try:
-        # Set (and print) the Javelin key
-        javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
-        config = JavelinConfig(
-            javelin_api_key=javelin_api_key,
+        # Set (and print) the Highflame key
+        highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+        config = Config(
+            api_key=highflame_api_key,
         )
-        client = JavelinClient(config)
+        client = Highflame(config)
         client.register_openai(openai_client)
         return client
     except Exception as e:
@@ -108,20 +108,20 @@ def init_async_openai_client():
         raise e
 
 
-def init_javelin_client_async(openai_async_client):
-    """Initialize JavelinClient for async usage and register the OpenAI route."""
+def init_highflame_client_async(openai_async_client):
+    """Initialize Highflame for async usage and register the OpenAI route."""
     try:
-        # add your javelin api key here
-        javelin_api_key = (
+        # add your Highflame api key here
+        highflame_api_key = (
             os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
         )
         base_url = (
             os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL")
         )
-        config = JavelinConfig(
-            javelin_api_key=javelin_api_key, base_url=base_url
+        config = Config(
+            api_key=highflame_api_key, base_url=base_url
         )
-        client = JavelinClient(config)
+        client = Highflame(config)
         client.register_openai(openai_async_client, route_name="openai_univ")
         return client
     except Exception as e:
@@ -148,7 +148,7 @@ def main():
     try:
         # Initialize sync client
         openai_client = init_sync_openai_client()
-        init_javelin_client_sync(openai_client)
+        init_highflame_client_sync(openai_client)
     except Exception as e:
         print(f"Error initializing synchronous clients: {e}")
         return
@@ -213,7 +213,7 @@ def run_async_openai_examples():
     print("\n=== Asynchronous OpenAI Example ===")
     try:
         openai_async_client = init_async_openai_client()
-        init_javelin_client_async(openai_async_client)
+        init_highflame_client_async(openai_async_client)
     except Exception as e:
         print(f"Error initializing async clients: {e}")
         return

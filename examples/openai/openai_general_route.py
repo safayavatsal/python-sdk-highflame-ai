@@ -12,11 +12,11 @@ load_dotenv()
 
 
 def init_sync_openai_client():
-    """Initialize and return a synchronous OpenAI client with Javelin headers."""
+    """Initialize and return a synchronous OpenAI client with Highflame headers."""
     try:
         openai_api_key = os.getenv("OPENAI_API_KEY")
-        javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
-        javelin_headers = {"x-javelin-apikey": javelin_api_key}
+        highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+        highflame_headers = {"x-javelin-apikey": highflame_api_key}
         print(f"[DEBUG] Synchronous OpenAI client key: {openai_api_key}")
         # This client is configured for chat completions.
         return OpenAI(
@@ -25,27 +25,27 @@ def init_sync_openai_client():
                 f"{os.getenv('HIGHFLAME_BASE_URL') or os.getenv('JAVELIN_BASE_URL')}"
                 "/v1"
             ),
-            default_headers=javelin_headers,
+            default_headers=highflame_headers,
         )
     except Exception as e:
         raise e
 
 
 def init_async_openai_client():
-    """Initialize and return an asynchronous OpenAI client with Javelin headers."""
+    """Initialize and return an asynchronous OpenAI client with Highflame headers."""
     try:
         openai_api_key = os.getenv("OPENAI_API_KEY")
-        javelin_api_key = (
+        highflame_api_key = (
             os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
         )
-        javelin_headers = {"x-javelin-apikey": javelin_api_key}
+        highflame_headers = {"x-javelin-apikey": highflame_api_key}
         return AsyncOpenAI(
             api_key=openai_api_key,
             base_url=(
                 f"{os.getenv('HIGHFLAME_BASE_URL') or os.getenv('JAVELIN_BASE_URL')}"
                 "/v1"
             ),
-            default_headers=javelin_headers,
+            default_headers=highflame_headers,
         )
     except Exception as e:
         raise e
@@ -104,13 +104,13 @@ def sync_openai_embeddings(_):
     """
     try:
         openai_api_key = os.getenv("OPENAI_API_KEY")
-        javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
-        javelin_headers = {"x-javelin-apikey": javelin_api_key}
+        highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+        highflame_headers = {"x-javelin-apikey": highflame_api_key}
         # Create a new client instance for embeddings.
         embeddings_client = OpenAI(
             api_key=openai_api_key,
-            base_url=("https://api-dev.javelin.live/v1/query/openai_embeddings"),
-            default_headers=javelin_headers,
+            base_url=("https://api.highflame.app/v1/query/openai_embeddings"),
+            default_headers=highflame_headers,
         )
         response = embeddings_client.embeddings.create(
             model="text-embedding-3-small",

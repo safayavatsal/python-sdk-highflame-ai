@@ -2,12 +2,12 @@
 import os
 from dotenv import load_dotenv
 from openai import AzureOpenAI
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 load_dotenv()
 
 
-def init_azure_client_with_javelin():
+def init_azure_client_with_highflame():
     azure_api_key = os.getenv("AZURE_OPENAI_API_KEY")
     highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 
@@ -22,15 +22,15 @@ def init_azure_client_with_javelin():
     )
 
     # Register with Highflame
-    config = JavelinConfig(javelin_api_key=highflame_api_key)
-    client = JavelinClient(config)
+    config = Config(api_key=highflame_api_key)
+    client = Highflame(config)
     client.register_azureopenai(azure_client, route_name="azureopenai_univ")
 
     return azure_client
 
 
 def run_function_call_test(azure_client):
-    print("\n==== Azure OpenAI Function Calling via Javelin ====")
+    print("\n==== Azure OpenAI Function Calling via Highflame ====")
 
     try:
         response = azure_client.chat.completions.create(
@@ -63,7 +63,7 @@ def run_function_call_test(azure_client):
 
 
 def run_tool_call_test(azure_client):
-    print("\n==== Azure OpenAI Tool Calling via Javelin ====")
+    print("\n==== Azure OpenAI Tool Calling via Highflame ====")
 
     try:
         response = azure_client.chat.completions.create(
@@ -97,7 +97,7 @@ def run_tool_call_test(azure_client):
 
 
 def main():
-    client = init_azure_client_with_javelin()
+    client = init_azure_client_with_highflame()
     run_function_call_test(client)
     run_tool_call_test(client)
 

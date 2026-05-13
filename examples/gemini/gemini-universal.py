@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 from openai import OpenAI
 from pydantic import BaseModel
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 load_dotenv()
 
@@ -17,9 +17,9 @@ def init_gemini_client():
         base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
     )
 
-    javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
-    config = JavelinConfig(javelin_api_key=javelin_api_key)
-    client = JavelinClient(config)
+    highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    config = Config(api_key=highflame_api_key)
+    client = Highflame(config)
     client.register_gemini(openai_client, route_name="google_univ")
 
     return openai_client

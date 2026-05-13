@@ -1,6 +1,6 @@
 import base64
 from openai import OpenAI
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 import os
 import dotenv
 
@@ -11,17 +11,17 @@ JAVELIN_API_KEY = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 LLM_API_KEY = os.getenv("LLM_API_KEY")
 BASE_URL = os.getenv("BASE_URL")
 
-# Configure Javelin
-config = JavelinConfig(
+# Configure Highflame
+config = Config(
     base_url=BASE_URL,
-    javelin_api_key=JAVELIN_API_KEY,
+    api_key=JAVELIN_API_KEY,
     llm_api_key=LLM_API_KEY,
 )
-javelin_client = JavelinClient(config)
+highflame_client = Highflame(config)
 
 client = OpenAI(api_key=LLM_API_KEY)
 route_name = "openai_univ"  # define your universal route name here
-javelin_client.register_openai(client, route_name=route_name)
+highflame_client.register_openai(client, route_name=route_name)
 
 # --- Example 1: Edit an image ---
 # result = client.images.edit(

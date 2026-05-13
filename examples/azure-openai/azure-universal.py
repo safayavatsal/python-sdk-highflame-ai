@@ -3,25 +3,25 @@ import os
 from dotenv import load_dotenv
 from openai import AzureOpenAI
 
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 load_dotenv()
 
 
 def initialize_client():
     """
-    Creates the AzureOpenAI client and registers it with Javelin.
+    Creates the AzureOpenAI client and registers it with Highflame.
     Returns the AzureOpenAI client object if successful, else None.
     """
     # add your API key here
-    javelin_api_key = (
+    highflame_api_key = (
         os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
     )
     azure_openai_api_key = os.getenv(
         "AZURE_OPENAI_API_KEY"
     )  # Add your Azure OpenAI key
 
-    if not javelin_api_key:
+    if not highflame_api_key:
         print("Error: JAVELIN_API_KEY is not set!")
         return None
     else:
@@ -35,10 +35,10 @@ def initialize_client():
     # Create the Azure client
     azure_client = AzureOpenAI(api_version="2023-09-15-preview", base_url="")
 
-    # Initialize the Javelin client and register the Azure client
-    config = JavelinConfig(javelin_api_key=javelin_api_key)
-    javelin_client = JavelinClient(config)
-    javelin_client.register_azureopenai(azure_client)
+    # Initialize the Highflame client and register the Azure client
+    config = Config(api_key=highflame_api_key)
+    highflame_client = Highflame(config)
+    highflame_client.register_azureopenai(azure_client)
 
     return azure_client
 
@@ -108,7 +108,7 @@ def get_embeddings(azure_client, text):
 
 
 def main():
-    print("Azure OpenAI via Javelin Testing:")
+    print("Azure OpenAI via Highflame Testing:")
     azure_client = initialize_client()
     if azure_client is None:
         print("Client initialization failed.")

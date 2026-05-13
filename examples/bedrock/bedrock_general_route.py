@@ -48,7 +48,7 @@ def extract_final_text(json_str: str) -> str:
 def get_bedrock_client():
     """
     Initialize the Bedrock client with custom headers.
-    Credentials and the Javelin (Bedrock) API Key can come from environment
+    Credentials and the Highflame (Bedrock) API Key can come from environment
     variables or .env file.
     """
     try:

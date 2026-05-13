@@ -7,7 +7,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 dotenv.load_dotenv()
 
-javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 llm_api_key = os.getenv("OPENAI_API_KEY")
 
 embeddings = OpenAIEmbeddings(openai_api_key=llm_api_key)
@@ -34,7 +34,7 @@ for i, embedding in enumerate(embedded_texts):
     print(f"First 5 values: {embedding[:5]}")
     print()
 
-javelin_headers = {"x-api-key": javelin_api_key, "x-javelin-route": "myusers"}
+highflame_headers = {"x-api-key": highflame_api_key, "x-javelin-route": "myusers"}
 
 llm = ChatOpenAI(
     openai_api_base=(
@@ -42,7 +42,7 @@ llm = ChatOpenAI(
         "/v1/query"
     ),
     openai_api_key=llm_api_key,
-    model_kwargs={"extra_headers": javelin_headers},
+    model_kwargs={"extra_headers": highflame_headers},
 )
 
 prompt = ChatPromptTemplate.from_messages(

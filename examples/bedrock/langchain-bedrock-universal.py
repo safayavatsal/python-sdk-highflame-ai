@@ -4,7 +4,7 @@ import os
 import boto3
 from dotenv import load_dotenv
 
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 load_dotenv()
 
@@ -17,7 +17,7 @@ load_dotenv()
 def init_bedrock():
     """
     1) Configure Bedrock clients via boto3,
-    2) Register them with Javelin,
+    2) Register them with Highflame,
     3) Return the bedrock_runtime_client for direct usage in LangChain.
     """
     # Create Bedrock boto3 clients
@@ -26,17 +26,17 @@ def init_bedrock():
     )
     bedrock_client = boto3.client(service_name="bedrock", region_name="us-east-1")
 
-    # Initialize Javelin client
-    config = JavelinConfig(
+    # Initialize Highflame client
+    config = Config(
         # add your API key here
-        javelin_api_key=(
+        api_key=(
             os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
         )
     )
-    javelin_client = JavelinClient(config)
+    highflame_client = Highflame(config)
 
     # Register them with the route "bedrock" (optional but recommended)
-    javelin_client.register_bedrock(
+    highflame_client.register_bedrock(
         bedrock_runtime_client=bedrock_runtime_client,
         bedrock_client=bedrock_client,
         route_name="amazon_univ",
@@ -155,7 +155,7 @@ def main():
     try:
         bedrock_runtime_client = init_bedrock()
     except Exception as e:
-        print("Error initializing Bedrock + Javelin:", e)
+        print("Error initializing Bedrock + Highflame:", e)
         return
 
     run_non_stream_example(bedrock_runtime_client)

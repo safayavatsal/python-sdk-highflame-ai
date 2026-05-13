@@ -2,7 +2,7 @@
 import os
 import json
 import asyncio
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 # Load environment variables
 from dotenv import load_dotenv
@@ -10,11 +10,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Javelin Setup
-config = JavelinConfig(
+config = Config(
     base_url=os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL"),
-    javelin_api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
+    api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
 )
-client = JavelinClient(config)
+client = Highflame(config)
 
 # Anthropic Headers
 headers = {
@@ -48,7 +48,7 @@ tools = [
 
 
 async def run_anthropic_test():
-    print("\n==== Testing Anthropic Function Calling Support via Javelin ====")
+    print("\n==== Testing Anthropic Function Calling Support via Highflame ====")
     try:
         body = {
             "messages": messages,

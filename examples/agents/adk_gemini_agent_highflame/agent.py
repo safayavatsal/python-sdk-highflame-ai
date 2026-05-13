@@ -22,7 +22,7 @@ if not HIGHFLAME_API_KEY:
 research_agent = LlmAgent(
     model=LiteLlm(
         model="openai/gemini-1.5-flash",
-        api_base="https://api-dev.javelin.live/v1/",
+        api_base="https://api.highflame.app/v1/",
         extra_headers={
             "x-javelin-route": "google_univ",
             "x-api-key": HIGHFLAME_API_KEY,
@@ -38,7 +38,7 @@ research_agent = LlmAgent(
 summary_agent = LlmAgent(
     model=LiteLlm(
         model="openai/gemini-1.5-flash",
-        api_base="https://api-dev.javelin.live/v1/",
+        api_base="https://api.highflame.app/v1/",
         extra_headers={
             "x-javelin-route": "google_univ",
             "x-api-key": HIGHFLAME_API_KEY,
@@ -54,7 +54,7 @@ summary_agent = LlmAgent(
 report_agent = LlmAgent(
     model=LiteLlm(
         model="openai/gemini-1.5-flash",
-        api_base="https://api-dev.javelin.live/v1/",
+        api_base="https://api.highflame.app/v1/",
         extra_headers={
             "x-javelin-route": "google_univ",
             "x-api-key": HIGHFLAME_API_KEY,

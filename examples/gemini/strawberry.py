@@ -2,20 +2,20 @@ import os
 
 from openai import OpenAI
 
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 # Environment Variables
 openai_api_key = os.getenv("OPENAI_API_KEY")
-javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 
-# Initialize Javelin Client
-config = JavelinConfig(
-    base_url="https://api-dev.javelin.live",
+# Initialize Highflame Client
+config = Config(
+    base_url="https://api.highflame.app",
     # base_url="http://localhost:8000",
-    javelin_api_key=javelin_api_key,
+    api_key=highflame_api_key,
 )
-client = JavelinClient(config)
+client = Highflame(config)
 
 
 def register_openai_client():
@@ -41,14 +41,14 @@ def openai_chat_completions():
     print(response.model_dump_json(indent=2))
 
 
-# Initialize Javelin Client
-def initialize_javelin_client():
-    javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
-    config = JavelinConfig(
+# Initialize Highflame Client
+def initialize_highflame_client():
+    highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    config = Config(
         base_url=os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL"),
-        javelin_api_key=javelin_api_key,
+        api_key=highflame_api_key,
     )
-    return JavelinClient(config)
+    return Highflame(config)
 
 
 # Create Gemini client
@@ -60,7 +60,7 @@ def create_gemini_client():
     )
 
 
-# Register Gemini client with Javelin
+# Register Gemini client with Highflame
 def register_gemini(client, openai_client):
     client.register_gemini(openai_client, route_name="openai")
 
@@ -87,7 +87,7 @@ def gemini_chat_completions(openai_client):
 def main_sync():
     openai_chat_completions()
 
-    client = initialize_javelin_client()
+    client = initialize_highflame_client()
     openai_client = create_gemini_client()
     register_gemini(client, openai_client)
     gemini_chat_completions(openai_client)

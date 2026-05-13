@@ -5,7 +5,7 @@ import re
 import argparse
 from dotenv import load_dotenv
 from openai import OpenAI, AzureOpenAI
-from highflame_sdk import JavelinClient, JavelinConfig, RouteNotFoundError
+from highflame import Highflame, Config, RouteNotFoundError
 
 # Load environment variables once at the start
 load_dotenv()
@@ -20,10 +20,10 @@ def init_openai_client():
     return OpenAI(api_key=api_key)
 
 
-def init_javelin_client(openai_client, route_name="openai_univ"):
-    javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
-    config = JavelinConfig(javelin_api_key=javelin_api_key)
-    client = JavelinClient(config)
+def init_highflame_client(openai_client, route_name="openai_univ"):
+    highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    config = Config(api_key=highflame_api_key)
+    client = Highflame(config)
     client.register_openai(openai_client, route_name=route_name)
     return client
 
@@ -31,7 +31,7 @@ def init_javelin_client(openai_client, route_name="openai_univ"):
 def openai_function_call_non_stream():
     print("\n==== Running OpenAI Non-Streaming Function Calling Example ====")
     client = init_openai_client()
-    init_javelin_client(client)
+    init_highflame_client(client)
     response = client.chat.completions.create(
         model="o3-mini",  # Latest o1 model
         messages=[
@@ -63,7 +63,7 @@ def openai_function_call_non_stream():
 def openai_function_call_stream():
     print("\n==== Running OpenAI Streaming Function Calling Example ====")
     client = init_openai_client()
-    init_javelin_client(client)
+    init_highflame_client(client)
     stream = client.chat.completions.create(
         model="o3-mini",
         messages=[
@@ -101,7 +101,7 @@ def openai_function_call_stream():
 def openai_structured_output_call_generic():
     print("\n==== Running OpenAI Structured Output Function Calling Example ====")
     openai_client = init_openai_client()
-    init_javelin_client(openai_client)
+    init_highflame_client(openai_client)
     messages = [
         {
             "role": "system",
@@ -158,10 +158,10 @@ def init_azure_client():
     )
 
 
-def init_javelin_client_azure(azure_client, route_name="azureopenai_univ"):
-    javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
-    config = JavelinConfig(javelin_api_key=javelin_api_key)
-    client = JavelinClient(config)
+def init_highflame_client_azure(azure_client, route_name="azureopenai_univ"):
+    highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    config = Config(api_key=highflame_api_key)
+    client = Highflame(config)
     client.register_azureopenai(azure_client, route_name=route_name)
     return client
 
@@ -169,7 +169,7 @@ def init_javelin_client_azure(azure_client, route_name="azureopenai_univ"):
 def azure_function_call_non_stream():
     print("\n==== Running Azure OpenAI Non-Streaming Function Calling Example ====")
     azure_client = init_azure_client()
-    init_javelin_client_azure(azure_client)
+    init_highflame_client_azure(azure_client)
     response = azure_client.chat.completions.create(
         model="gpt-4o",
         messages=[{"role": "user", "content": "Schedule a meeting at 10 AM tomorrow."}],
@@ -202,7 +202,7 @@ def azure_function_call_non_stream():
 def azure_function_call_stream():
     print("\n==== Running Azure OpenAI Streaming Function Calling Example ====")
     azure_client = init_azure_client()
-    init_javelin_client_azure(azure_client)
+    init_highflame_client_azure(azure_client)
     stream = azure_client.chat.completions.create(
         model="gpt-4o",
         messages=[{"role": "user", "content": "Schedule a meeting at 10 AM tomorrow."}],
@@ -250,7 +250,7 @@ def azure_structured_output_call():
         "\n==== Running Azure OpenAI Structured Output Function " "Calling Example ===="
     )
     azure_client = init_azure_client()
-    init_javelin_client_azure(azure_client)
+    init_highflame_client_azure(azure_client)
     messages = [
         {
             "role": "system",
@@ -297,18 +297,18 @@ def openai_regular_non_stream():
         "\n==== Running OpenAI Regular Route Non-Streaming Function "
         "Calling Example ===="
     )
-    javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
     llm_api_key = os.getenv("OPENAI_API_KEY")
-    if not javelin_api_key or not llm_api_key:
+    if not highflame_api_key or not llm_api_key:
         raise ValueError("Both JAVELIN_API_KEY and OPENAI_API_KEY must be set.")
     print("OpenAI LLM API Key:", llm_api_key)
-    config = JavelinConfig(
-        base_url="https://api-dev.javelin.live",
-        javelin_api_key=javelin_api_key,
+    config = Config(
+        base_url="https://api.highflame.app",
+        api_key=highflame_api_key,
         llm_api_key=llm_api_key,
     )
-    client = JavelinClient(config)
-    print("Successfully connected to Javelin Client for OpenAI")
+    client = Highflame(config)
+    print("Successfully connected to Highflame Client for OpenAI")
 
     query_data = {
         "messages": [
@@ -341,17 +341,17 @@ def openai_regular_stream():
     print(
         "\n==== Running OpenAI Regular Route Streaming Function " "Calling Example ===="
     )
-    javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
     llm_api_key = os.getenv("OPENAI_API_KEY")
-    if not javelin_api_key or not llm_api_key:
+    if not highflame_api_key or not llm_api_key:
         raise ValueError("Both JAVELIN_API_KEY and OPENAI_API_KEY must be set.")
-    config = JavelinConfig(
-        base_url="https://api-dev.javelin.live",
-        javelin_api_key=javelin_api_key,
+    config = Config(
+        base_url="https://api.highflame.app",
+        api_key=highflame_api_key,
         llm_api_key=llm_api_key,
     )
-    client = JavelinClient(config)
-    print("Successfully connected to Javelin Client for OpenAI")
+    client = Highflame(config)
+    print("Successfully connected to Highflame Client for OpenAI")
 
     query_data = {
         "messages": [

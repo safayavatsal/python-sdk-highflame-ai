@@ -11,7 +11,7 @@ from agents import (
 )
 
 from openai import AsyncOpenAI
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 from dotenv import load_dotenv
 
 ##############################################################################
@@ -40,13 +40,13 @@ if not (openai_api_key and highflame_api_key and highflame_base_url):
 async_openai_client = AsyncOpenAI(api_key=openai_api_key)
 
 # Register with Highflame
-javelin_client = JavelinClient(
-    JavelinConfig(javelin_api_key=highflame_api_key, base_url=highflame_base_url)
+highflame_client = Highflame(
+    Config(api_key=highflame_api_key, base_url=highflame_base_url)
 )
 # Adjust route name if needed
-javelin_client.register_openai(async_openai_client, route_name="openai_univ")
+highflame_client.register_openai(async_openai_client, route_name="openai_univ")
 
-# Let the Agents SDK use this Javelin-patched client globally
+# Let the Agents SDK use this Highflame-patched client globally
 set_default_openai_client(async_openai_client)
 
 ##############################################################################

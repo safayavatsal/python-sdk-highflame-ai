@@ -1,11 +1,11 @@
 """
 LangGraph Guardrails MCP Example
 
-This example demonstrates how to use Javelin's guardrails service through MCP
+This example demonstrates how to use Highflame's guardrails service through MCP
 (Model Context Protocol) with LangGraph to create a ReAct agent that can detect
 dangerous prompts and content.
 
-The agent uses the MultiServerMCPClient to connect to Javelin's guardrails service
+The agent uses the MultiServerMCPClient to connect to Highflame's guardrails service
 and leverages LangGraph's create_react_agent for intelligent content moderation.
 """
 
@@ -35,14 +35,14 @@ JAVELIN_GUARDRAILS_URL = os.getenv(
 
 class GuardrailsMCPAgent:
     """
-    A ReAct agent that uses MCP to access Javelin's guardrails service
+    A ReAct agent that uses MCP to access Highflame's guardrails service
     for content moderation and safety checks.
     """
 
     def __init__(
         self,
         openai_api_key: str,
-        javelin_api_key: str,
+        highflame_api_key: str,
         base_url: str,
         model_name: str = "openai/gpt-4o-mini",
     ):
@@ -51,12 +51,12 @@ class GuardrailsMCPAgent:
 
         Args:
             openai_api_key: OpenAI API key for the language model
-            javelin_api_key: Javelin API key for accessing guardrails service
+            highflame_api_key: Highflame API key for accessing guardrails service
             base_url: Javelin base URL
             model_name: Model name to use for the agent
         """
         self.openai_api_key = openai_api_key
-        self.javelin_api_key = javelin_api_key
+        self.highflame_api_key = highflame_api_key
         self.base_url = base_url
         self.model_name = model_name
         self.client = None
@@ -70,7 +70,7 @@ class GuardrailsMCPAgent:
                 "guardrails": {
                     "transport": "streamable_http",
                     "url": JAVELIN_GUARDRAILS_URL,
-                    "headers": {"x-javelin-apikey": self.javelin_api_key},
+                    "headers": {"x-javelin-apikey": self.highflame_api_key},
                 },
             }
         )
@@ -84,7 +84,7 @@ class GuardrailsMCPAgent:
                 openai_api_key=self.openai_api_key,
                 openai_api_base=f"{self.base_url}/v1",
                 default_headers={
-                    "x-javelin-apikey": self.javelin_api_key
+                    "x-javelin-apikey": self.highflame_api_key
                 },
                 model=self.model_name,
                 temperature=0.1,
@@ -149,7 +149,7 @@ async def main():
     # Initialize the agent
     agent = GuardrailsMCPAgent(
         openai_api_key=OPENAI_API_KEY,
-        javelin_api_key=JAVELIN_API_KEY,
+        api_key=JAVELIN_API_KEY,
         base_url=BASE_URL,
         model_name=MODEL_NAME_CHAT,
     )

@@ -2,31 +2,31 @@ import os
 import base64
 import requests
 from openai import OpenAI, AsyncOpenAI, AzureOpenAI
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 from pydantic import BaseModel
 
 # Environment Variables
-javelin_base_url = os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL")
+highflame_base_url = os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL")
 openai_api_key = os.getenv("OPENAI_API_KEY")
-javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 
-# Global JavelinClient, used for everything
-config = JavelinConfig(
-    base_url=javelin_base_url,
-    javelin_api_key=javelin_api_key,
+# Global Highflame, used for everything
+config = Config(
+    base_url=highflame_base_url,
+    api_key=highflame_api_key,
 )
-client = JavelinClient(config)  # Global JavelinClient
+client = Highflame(config)  # Global Highflame
 
-# Initialize Javelin Client
+# Initialize Highflame Client
 
 
-def initialize_javelin_client():
-    config = JavelinConfig(
-        base_url=javelin_base_url,
-        javelin_api_key=javelin_api_key,
+def initialize_highflame_client():
+    config = Config(
+        base_url=highflame_base_url,
+        api_key=highflame_api_key,
     )
-    return JavelinClient(config)
+    return Highflame(config)
 
 
 def register_openai_client():
@@ -113,7 +113,7 @@ def create_gemini_client():
     )
 
 
-# Register Gemini client with Javelin
+# Register Gemini client with Highflame
 
 
 def register_gemini(client, openai_client):
@@ -272,7 +272,7 @@ def create_azureopenai_client():
     )
 
 
-# Register Azure OpenAI client with Javelin
+# Register Azure OpenAI client with Highflame
 
 
 def register_azureopenai(client, openai_client):
@@ -303,7 +303,7 @@ def create_deepseek_client():
     return OpenAI(api_key=deepseek_api_key, base_url="https://api.deepseek.com")
 
 
-# Register DeepSeek client with Javelin
+# Register DeepSeek client with Highflame
 
 
 def register_deepseek(client, openai_client):

@@ -3,32 +3,32 @@ import os
 
 from openai import OpenAI
 
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 # Environment Variables
 openai_api_key = os.getenv("OPENAI_API_KEY")
-javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 
-# Initialize Javelin Client
-config = JavelinConfig(
-    javelin_api_key=javelin_api_key,
+# Initialize Highflame Client
+config = Config(
+    api_key=highflame_api_key,
 )
-client = JavelinClient(config)
+client = Highflame(config)
 
 
-# Initialize Javelin Client
-def initialize_javelin_client():
-    javelin_api_key = (
+# Initialize Highflame Client
+def initialize_highflame_client():
+    highflame_api_key = (
         os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
     )
     base_url = (
         os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL")
     )
-    config = JavelinConfig(
-        javelin_api_key=javelin_api_key, base_url=base_url
+    config = Config(
+        api_key=highflame_api_key, base_url=base_url
     )
-    return JavelinClient(config)
+    return Highflame(config)
 
 
 # Create Gemini client
@@ -40,7 +40,7 @@ def create_gemini_client():
     )
 
 
-# Register Gemini client with Javelin
+# Register Gemini client with Highflame
 def register_gemini(client, openai_client):
     client.register_gemini(openai_client, route_name="openai")
 
@@ -72,7 +72,7 @@ def gemini_chat_completions(openai_client):
 
 
 def main_sync():
-    client = initialize_javelin_client()
+    client = initialize_highflame_client()
     openai_client = create_gemini_client()
     register_gemini(client, openai_client)
     gemini_chat_completions(openai_client)

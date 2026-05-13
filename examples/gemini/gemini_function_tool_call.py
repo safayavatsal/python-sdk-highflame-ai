@@ -2,16 +2,16 @@
 import os
 from dotenv import load_dotenv
 from openai import OpenAI
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 
 load_dotenv()
 
 
 def init_gemini_client():
     gemini_api_key = os.getenv("GEMINI_API_KEY")
-    javelin_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
+    highflame_api_key = os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY")
 
-    if not gemini_api_key or not javelin_api_key:
+    if not gemini_api_key or not highflame_api_key:
         raise ValueError("Missing GEMINI_API_KEY or JAVELIN_API_KEY")
 
     gemini_client = OpenAI(
@@ -19,8 +19,8 @@ def init_gemini_client():
         base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
     )
 
-    config = JavelinConfig(javelin_api_key=javelin_api_key)
-    client = JavelinClient(config)
+    config = Config(api_key=highflame_api_key)
+    client = Highflame(config)
     client.register_gemini(gemini_client, route_name="google_univ")
 
     return gemini_client
@@ -94,7 +94,7 @@ def test_tool_call(client):
 
 
 def main():
-    print("=== Gemini Javelin Tool/Function Test ===")
+    print("=== Gemini Highflame Tool/Function Test ===")
     try:
         gemini_client = init_gemini_client()
     except Exception as e:

@@ -16,7 +16,7 @@ load_dotenv()
 # 1) Configuration
 # -----------------------------------------------------------------------------
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")  # add your openai api key here
-# add your javelin api key here
+# add your Highflame api key here
 JAVELIN_API_KEY = (
     os.environ.get("HIGHFLAME_API_KEY") or os.environ.get("JAVELIN_API_KEY")
 )
@@ -184,7 +184,7 @@ def conversation_demo() -> None:
 # 6) Main
 # -----------------------------------------------------------------------------
 def main():
-    print("=== LangChain + OpenAI Javelin Examples (No Text Completion) ===")
+    print("=== LangChain + OpenAI Highflame Examples (No Text Completion) ===")
     run_chat_completion_sync()
     run_chat_completion_stream()
     run_embeddings_example()

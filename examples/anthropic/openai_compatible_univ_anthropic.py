@@ -1,4 +1,4 @@
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 import os
 from typing import Dict, Any
 import json
@@ -14,13 +14,13 @@ def print_response(provider: str, response: Dict[str, Any]) -> None:
 
 
 # Setup client configuration
-config = JavelinConfig(
+config = Config(
     base_url=os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL"),
-    javelin_api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
+    api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
     timeout=120,
 )
 
-client = JavelinClient(config)
+client = Highflame(config)
 custom_headers = {
     "Content-Type": "application/json",
     "x-javelin-route": "claude_univ",

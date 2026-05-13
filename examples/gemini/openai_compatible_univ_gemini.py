@@ -1,12 +1,12 @@
-# This example demonstrates how Javelin uses OpenAI's schema as a standardized
+# This example demonstrates how Highflame uses OpenAI's schema as a standardized
 # interface for different LLM providers. By adopting OpenAI's widely-used
-# request/response format, Javelin enables seamless integration with various LLM
+# request/response format, Highflame enables seamless integration with various LLM
 # providers (like Anthropic, Bedrock, Mistral, etc.) while maintaining a
 # consistent API structure. This allows developers to use the same code pattern
-# regardless of the underlying model provider, with Javelin handling the
+# regardless of the underlying model provider, with Highflame handling the
 # necessary translations and adaptations behind the scenes.
 
-from highflame_sdk import JavelinClient, JavelinConfig
+from highflame import Highflame, Config
 import os
 from typing import Dict, Any
 import json
@@ -19,14 +19,14 @@ def print_response(provider: str, response: Dict[str, Any]) -> None:
 
 
 # Setup client configuration
-config = JavelinConfig(
+config = Config(
     base_url=os.getenv("HIGHFLAME_BASE_URL") or os.getenv("JAVELIN_BASE_URL"),
-    javelin_api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
+    api_key=os.getenv("HIGHFLAME_API_KEY") or os.getenv("JAVELIN_API_KEY"),
     llm_api_key=os.getenv("OPENAI_API_KEY"),
     timeout=120,
 )
 
-client = JavelinClient(config)
+client = Highflame(config)
 custom_headers = {
     "Content-Type": "application/json",
     "x-javelin-route": "google_univ",
