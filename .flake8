@@ -2,3 +2,4 @@
 max-line-length = 88
 exclude = .git,.github,.chglog,__pycache__,docs,venv,env,mypy_cache
 max-complexity = 10
+extend-ignore = E203

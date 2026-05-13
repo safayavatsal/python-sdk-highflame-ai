@@ -1,9 +1,24 @@
+import base64
+import binascii
 import json
 import logging
-from typing import Any, AsyncGenerator, Dict, Generator, List, Optional, Union
+from enum import Enum
+from typing import (
+    Any,
+    AsyncGenerator,
+    AsyncIterator,
+    Dict,
+    Generator,
+    Iterator,
+    List,
+    Optional,
+    Union,
+)
 
 import httpx
+from botocore.eventstream import EventStreamBuffer
 from jsonpath_ng import parse
+from jsonpath_ng.exceptions import JsonPathParserError
 
 from highflame.exceptions import (
     BadRequest,
@@ -16,6 +31,22 @@ from highflame.exceptions import (
 from highflame.models import HttpMethod, Request, Route, Routes, UnivModelConfig
 
 logger = logging.getLogger(__name__)
+
+
+class _StreamFormat(Enum):
+    EVENT_STREAM = "event_stream"
+    SSE = "sse"
+    UNKNOWN = "unknown"
+
+
+_EVENT_STREAM_CONTENT_TYPES = (
+    "application/vnd.amazon.eventstream",
+    "application/x-amz-eventstream",
+)
+_SSE_CONTENT_TYPES = (
+    "text/event-stream",
+    "application/x-ndjson",
+)
 
 
 class RouteService:
@@ -171,78 +202,204 @@ class RouteService:
         self.areload_route(route_name=route_name)
         return self._process_route_response_ok(response)
 
-    def _extract_json_from_line(self, line_str: str) -> Optional[Dict[str, Any]]:
-        """Extract JSON data from a line string."""
-        try:
-            json_start = line_str.find("{")
-            json_end = line_str.rfind("}") + 1
-            if json_start != -1 and json_end != -1:
-                json_str = line_str[json_start:json_end]
-                return json.loads(json_str)
-        except Exception:
-            pass
-        return None
+    def _detect_stream_format(self, response: httpx.Response) -> _StreamFormat:
+        content_type = response.headers.get("content-type", "").lower()
+        if any(ct in content_type for ct in _EVENT_STREAM_CONTENT_TYPES):
+            return _StreamFormat.EVENT_STREAM
+        if any(ct in content_type for ct in _SSE_CONTENT_TYPES):
+            return _StreamFormat.SSE
+        return _StreamFormat.UNKNOWN
 
-    def _process_bytes_message(
-        self, data: Dict[str, Any], jsonpath_expr
+    def _compile_jsonpath(self, stream_response_path: Optional[str]):
+        if not stream_response_path:
+            return None
+        try:
+            return parse(stream_response_path)
+        except JsonPathParserError:
+            logger.warning(
+                "Invalid stream_response_path %r; streaming will yield nothing",
+                stream_response_path,
+            )
+            return None
+
+    def _decode_event_stream_payload(self, payload: bytes) -> Optional[Dict[str, Any]]:
+        """Decode one event-stream frame payload to a JSON dict.
+
+        Bedrock wraps the model chunk as `{"bytes": "<base64-json>"}`. Some
+        providers emit raw JSON. Handle both.
+        """
+        try:
+            outer = json.loads(payload)
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            logger.debug("event-stream payload was not JSON: %s", e)
+            return None
+
+        if isinstance(outer, dict) and "bytes" in outer:
+            try:
+                inner_bytes = base64.b64decode(outer["bytes"])
+                return json.loads(inner_bytes)
+            except (binascii.Error, json.JSONDecodeError, UnicodeDecodeError) as e:
+                logger.debug("event-stream inner bytes payload undecodable: %s", e)
+                return None
+
+        return outer if isinstance(outer, dict) else None
+
+    def _extract_text(
+        self, payload: Optional[Dict[str, Any]], jsonpath_expr
     ) -> Optional[str]:
-        """Process a message with bytes data."""
+        if payload is None or jsonpath_expr is None:
+            return None
         try:
-            if "bytes" in data:
-                import base64
-
-                bytes_data = base64.b64decode(data["bytes"])
-                decoded_data = json.loads(bytes_data)
-                matches = jsonpath_expr.find(decoded_data)
-                if matches and matches[0].value:
-                    return matches[0].value
-        except Exception:
-            pass
+            matches = jsonpath_expr.find(payload)
+        except Exception as e:  # jsonpath_ng raises various subclasses
+            logger.debug("JSONPath evaluation failed: %s", e)
+            return None
+        if matches and matches[0].value:
+            return matches[0].value
         return None
 
-    def _process_delta_message(self, data: Dict[str, Any]) -> Optional[str]:
-        """Process a message with delta data."""
+    def _iter_event_stream_payloads(
+        self, byte_chunks: Iterator[bytes]
+    ) -> Iterator[Dict[str, Any]]:
+        buffer = EventStreamBuffer()
+        for chunk in byte_chunks:
+            if not chunk:
+                continue
+            try:
+                buffer.add_data(chunk)
+            except Exception as e:
+                logger.debug("event-stream framing error: %s", e)
+                continue
+            for message in buffer:
+                decoded = self._decode_event_stream_payload(message.payload)
+                if decoded is not None:
+                    yield decoded
+
+    async def _aiter_event_stream_payloads(
+        self, byte_chunks: AsyncIterator[bytes]
+    ) -> AsyncIterator[Dict[str, Any]]:
+        buffer = EventStreamBuffer()
+        async for chunk in byte_chunks:
+            if not chunk:
+                continue
+            try:
+                buffer.add_data(chunk)
+            except Exception as e:
+                logger.debug("event-stream framing error: %s", e)
+                continue
+            for message in buffer:
+                decoded = self._decode_event_stream_payload(message.payload)
+                if decoded is not None:
+                    yield decoded
+
+    def _iter_sse_payloads(
+        self, lines: Iterator[Union[str, bytes]]
+    ) -> Iterator[Dict[str, Any]]:
+        for line in lines:
+            payload = self._parse_sse_line(line)
+            if payload is not None:
+                yield payload
+
+    async def _aiter_sse_payloads(
+        self, lines: AsyncIterator[Union[str, bytes]]
+    ) -> AsyncIterator[Dict[str, Any]]:
+        async for line in lines:
+            payload = self._parse_sse_line(line)
+            if payload is not None:
+                yield payload
+
+    def _parse_sse_line(self, line: Union[str, bytes]) -> Optional[Dict[str, Any]]:
+        if not line:
+            return None
+        line_str = line.decode("utf-8") if isinstance(line, bytes) else line
+        if not line_str.startswith("data:"):
+            return None
+        data_str = line_str[len("data:") :].strip()
+        if not data_str or data_str == "[DONE]":
+            return None
         try:
-            if "delta" in data and "text" in data["delta"]:
-                return data["delta"]["text"]
-        except Exception:
-            pass
-        return None
+            return json.loads(data_str)
+        except json.JSONDecodeError as e:
+            logger.debug("SSE payload was not JSON: %s", e)
+            return None
 
-    def _process_sse_data(self, line_str: str, jsonpath_expr) -> Optional[str]:
-        """Process Server-Sent Events (SSE) data format."""
-        try:
-            if line_str.strip() != "data: [DONE]":
-                json_str = line_str.replace("data: ", "")
-                data = json.loads(json_str)
-                matches = jsonpath_expr.find(data)
-                if matches and matches[0].value:
-                    return matches[0].value
-        except Exception:
-            pass
-        return None
+    def _warn_once_on_miss(
+        self,
+        state: Dict[str, bool],
+        payload: Dict[str, Any],
+        stream_response_path: Optional[str],
+    ) -> None:
+        if state.get("warned"):
+            return
+        state["warned"] = True
+        logger.warning(
+            "stream_response_path %r did not match any chunk; payload keys=%s. "
+            "Check ModelSpec.stream_response_path for this route.",
+            stream_response_path,
+            sorted(payload.keys()) if isinstance(payload, dict) else type(payload),
+        )
 
-    def _process_stream_line(
-        self, line_str: str, jsonpath_expr, is_bedrock: bool = False
-    ) -> Optional[str]:
-        """Process a single line from the stream response
-        and extract text if available."""
-        try:
-            if "message-type" in line_str:
-                data = self._extract_json_from_line(line_str)
-                if data:
-                    if "bytes" in line_str:
-                        return self._process_bytes_message(data, jsonpath_expr)
-                    else:
-                        return self._process_delta_message(data)
+    def _stream_text_sync(
+        self,
+        response: httpx.Response,
+        stream_response_path: Optional[str],
+    ) -> Generator[str, None, None]:
+        jsonpath_expr = self._compile_jsonpath(stream_response_path)
+        fmt = self._detect_stream_format(response)
+        miss_state: Dict[str, bool] = {"warned": False}
 
-            # Handle SSE data format
-            elif line_str.startswith("data: "):
-                return self._process_sse_data(line_str, jsonpath_expr)
+        if fmt == _StreamFormat.EVENT_STREAM:
+            payloads = self._iter_event_stream_payloads(response.iter_bytes())
+        elif fmt == _StreamFormat.SSE:
+            payloads = self._iter_sse_payloads(response.iter_lines())
+        else:
+            # Unknown content-type: try SSE first (most common), then fall back
+            # to event-stream framing on raw bytes if SSE yields nothing.
+            logger.debug(
+                "Unknown stream content-type %r; attempting SSE parse",
+                response.headers.get("content-type"),
+            )
+            payloads = self._iter_sse_payloads(response.iter_lines())
 
-        except Exception:
-            pass
-        return None
+        for payload in payloads:
+            text = self._extract_text(payload, jsonpath_expr)
+            if text:
+                yield text
+            else:
+                self._warn_once_on_miss(miss_state, payload, stream_response_path)
+
+    async def _stream_text_async(
+        self,
+        response: httpx.Response,
+        stream_response_path: Optional[str],
+    ) -> AsyncGenerator[str, None]:
+        jsonpath_expr = self._compile_jsonpath(stream_response_path)
+        fmt = self._detect_stream_format(response)
+        miss_state: Dict[str, bool] = {"warned": False}
+
+        if fmt == _StreamFormat.EVENT_STREAM:
+            async for payload in self._aiter_event_stream_payloads(
+                response.aiter_bytes()
+            ):
+                text = self._extract_text(payload, jsonpath_expr)
+                if text:
+                    yield text
+                else:
+                    self._warn_once_on_miss(miss_state, payload, stream_response_path)
+            return
+
+        if fmt == _StreamFormat.UNKNOWN:
+            logger.debug(
+                "Unknown stream content-type %r; attempting SSE parse",
+                response.headers.get("content-type"),
+            )
+
+        async for payload in self._aiter_sse_payloads(response.aiter_lines()):
+            text = self._extract_text(payload, jsonpath_expr)
+            if text:
+                yield text
+            else:
+                self._warn_once_on_miss(miss_state, payload, stream_response_path)
 
     def query_route(
         self,
@@ -269,17 +426,7 @@ class RouteService:
         if not stream or response.status_code != 200:
             return self._process_route_response_json(response)
 
-        jsonpath_expr = parse(stream_response_path)
-
-        def generate_stream():
-            for line in response.iter_lines():
-                if line:
-                    line_str = line.decode("utf-8") if isinstance(line, bytes) else line
-                    text = self._process_stream_line(line_str, jsonpath_expr)
-                    if text:
-                        yield text
-
-        return generate_stream()
+        return self._stream_text_sync(response, stream_response_path)
 
     async def aquery_route(
         self,
@@ -305,19 +452,7 @@ class RouteService:
         if not stream or response.status_code != 200:
             return self._process_route_response_json(response)
 
-        jsonpath_expr = parse(stream_response_path)
-
-        async def generate_stream():
-            async for line in response.aiter_lines():
-                if line:
-                    line_str = line.decode("utf-8") if isinstance(line, bytes) else line
-                    text = self._process_stream_line(
-                        line_str, jsonpath_expr, is_bedrock=True
-                    )
-                    if text:
-                        yield text
-
-        return generate_stream()
+        return self._stream_text_async(response, stream_response_path)
 
     def reload_route(self, route_name: str) -> str:
         """
@@ -377,23 +512,10 @@ class RouteService:
 
         # Only parse JSON for application/json responses
         content_type = response.headers.get("content-type", "").lower()
-        print(f"Content-Type: {content_type}")
         if "application/json" in content_type:
-            print(f"Response: {response.json()}")
             return response.json()
 
-        # Handle streaming response if stream_response_path is provided
-        jsonpath_expr = parse(stream_response_path)
-
-        def generate_stream():
-            for line in response.iter_lines():
-                if line:
-                    line_str = line.decode("utf-8") if isinstance(line, bytes) else line
-                    text = self._process_stream_line(line_str, jsonpath_expr)
-                    if text:
-                        yield text
-
-        return generate_stream()
+        return self._stream_text_sync(response, stream_response_path)
 
     async def aquery_unified_endpoint(
         self,
@@ -427,17 +549,4 @@ class RouteService:
         if "application/json" in content_type:
             return response.json()
 
-        # Handle streaming response if stream_response_path is provided
-        jsonpath_expr = parse(stream_response_path)
-
-        async def generate_stream():
-            async for line in response.aiter_lines():
-                if line:
-                    line_str = line.decode("utf-8") if isinstance(line, bytes) else line
-                    text = self._process_stream_line(
-                        line_str, jsonpath_expr, is_bedrock=True
-                    )
-                    if text:
-                        yield text
-
-        return generate_stream()
+        return self._stream_text_async(response, stream_response_path)

@@ -1,0 +1,8 @@
+data: {"choices": [{"delta": {"content": "Hello"}}]}
+
+data: {"choices": [{"delta": {"content": " world"}}]}
+
+data: {"choices": [{"delta": {"content": "!"}}]}
+
+data: [DONE]
+
