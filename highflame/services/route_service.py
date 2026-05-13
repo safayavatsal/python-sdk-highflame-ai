@@ -238,7 +238,12 @@ class RouteService:
             try:
                 inner_bytes = base64.b64decode(outer["bytes"])
                 return json.loads(inner_bytes)
-            except (binascii.Error, json.JSONDecodeError, UnicodeDecodeError) as e:
+            except (
+                binascii.Error,
+                json.JSONDecodeError,
+                UnicodeDecodeError,
+                TypeError,
+            ) as e:
                 logger.debug("event-stream inner bytes payload undecodable: %s", e)
                 return None
 
@@ -247,6 +252,15 @@ class RouteService:
     def _extract_text(
         self, payload: Optional[Dict[str, Any]], jsonpath_expr
     ) -> Optional[str]:
+        """Return the matched text, or None if the path missed entirely.
+
+        An empty-string match is returned as ``""`` (distinct from a miss) so the
+        caller can suppress the "did-not-match" warning for legitimate empty
+        chunks (e.g. OpenAI streaming keep-alives where ``delta.content == ""``).
+        A match whose value is non-string (dict, list, number) is treated as a
+        miss with a debug log, since stringifying it would mask a misconfigured
+        ``stream_response_path``.
+        """
         if payload is None or jsonpath_expr is None:
             return None
         try:
@@ -254,8 +268,17 @@ class RouteService:
         except Exception as e:  # jsonpath_ng raises various subclasses
             logger.debug("JSONPath evaluation failed: %s", e)
             return None
-        if matches and matches[0].value:
-            return matches[0].value
+        if not matches:
+            return None
+        val = matches[0].value
+        if isinstance(val, str):
+            return val
+        if val is None:
+            return None
+        logger.debug(
+            "JSONPath matched a non-string value of type %s; treating as miss",
+            type(val).__name__,
+        )
         return None
 
     def _iter_event_stream_payloads(
@@ -363,10 +386,10 @@ class RouteService:
 
         for payload in payloads:
             text = self._extract_text(payload, jsonpath_expr)
-            if text:
-                yield text
-            else:
+            if text is None:
                 self._warn_once_on_miss(miss_state, payload, stream_response_path)
+            elif text:
+                yield text
 
     async def _stream_text_async(
         self,
@@ -382,10 +405,10 @@ class RouteService:
                 response.aiter_bytes()
             ):
                 text = self._extract_text(payload, jsonpath_expr)
-                if text:
-                    yield text
-                else:
+                if text is None:
                     self._warn_once_on_miss(miss_state, payload, stream_response_path)
+                elif text:
+                    yield text
             return
 
         if fmt == _StreamFormat.UNKNOWN:
@@ -396,10 +419,10 @@ class RouteService:
 
         async for payload in self._aiter_sse_payloads(response.aiter_lines()):
             text = self._extract_text(payload, jsonpath_expr)
-            if text:
-                yield text
-            else:
+            if text is None:
                 self._warn_once_on_miss(miss_state, payload, stream_response_path)
+            elif text:
+                yield text
 
     def query_route(
         self,

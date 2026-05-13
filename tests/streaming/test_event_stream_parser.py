@@ -94,6 +94,46 @@ async def test_openai_sse_async(route_service, openai_sse_response):
     assert out == ["Hello", " world", "!"]
 
 
+# --- Empty-string match semantics (review feedback) ------------------------
+
+
+def test_empty_content_chunk_does_not_warn(
+    route_service, openai_sse_with_empty_response, caplog
+):
+    """Empty-string chunks (legitimate keep-alives) must not trigger the
+    'did not match' warning. Only true path-misses should warn."""
+    caplog.set_level(logging.WARNING, logger="highflame.services.route_service")
+    out = list(
+        route_service._stream_text_sync(
+            openai_sse_with_empty_response, "choices[0].delta.content"
+        )
+    )
+    # The empty chunk yields nothing but the non-empty ones do.
+    assert out == ["Hello", " world"]
+    warnings = [
+        r
+        for r in caplog.records
+        if r.levelno == logging.WARNING and "did not match" in r.getMessage()
+    ]
+    assert warnings == []
+
+
+def test_extract_text_distinguishes_miss_from_empty(route_service):
+    from jsonpath_ng import parse
+
+    expr = parse("delta.content")
+    # Path missing entirely -> None
+    assert route_service._extract_text({"other": "x"}, expr) is None
+    # Path matches an empty string -> "" (NOT None)
+    assert route_service._extract_text({"delta": {"content": ""}}, expr) == ""
+    # Path matches a non-empty string -> the string
+    assert route_service._extract_text({"delta": {"content": "hi"}}, expr) == "hi"
+    # Path matches a non-string value -> None (treated as miss, debug-logged)
+    assert route_service._extract_text({"delta": {"content": 42}}, expr) is None
+    # Path matches null -> None
+    assert route_service._extract_text({"delta": {"content": None}}, expr) is None
+
+
 # --- Robustness -------------------------------------------------------------
 
 

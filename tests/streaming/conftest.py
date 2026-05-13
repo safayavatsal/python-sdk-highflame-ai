@@ -83,6 +83,14 @@ def openai_sse_response():
 
 
 @pytest.fixture
+def openai_sse_with_empty_response():
+    return FakeResponse(
+        (FIXTURES / "openai_sse_with_empty.txt").read_bytes(),
+        content_type="text/event-stream",
+    )
+
+
+@pytest.fixture
 def route_service():
     from highflame.services.route_service import RouteService
 

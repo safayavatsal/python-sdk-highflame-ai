@@ -120,6 +120,19 @@ def main():
     ]
     (out_dir / "openai_sse_chunks.txt").write_bytes(encode_sse_chunks(openai_chunks))
 
+    # OpenAI-style SSE with an empty-content keep-alive chunk in the middle.
+    # The first chunk in a real OpenAI stream often has delta = {"role": "assistant"}
+    # with no `content` key (path miss), and intermediate empty `content: ""` chunks
+    # can also appear. Both should NOT trigger the "did-not-match" warning.
+    openai_with_empty = [
+        {"choices": [{"delta": {"content": "Hello"}}]},
+        {"choices": [{"delta": {"content": ""}}]},  # legitimate empty chunk
+        {"choices": [{"delta": {"content": " world"}}]},
+    ]
+    (out_dir / "openai_sse_with_empty.txt").write_bytes(
+        encode_sse_chunks(openai_with_empty)
+    )
+
     print(f"Wrote fixtures to {out_dir}")
 
 
